@@ -162,7 +162,7 @@ select,input[type=text]{line-height:1.4;min-height:26px}
 .set-side b,.set-nums b{font-variant-numeric:tabular-nums}
 .set-side .pos,.set-nums .pos{color:var(--positive)}
 .set-side .neg,.set-nums .neg{color:var(--negative)}
-.set-card>.card-skills{margin:0;padding:0 12px 7px}
+.set-card>.card-skills{margin:0;padding:9px 12px 10px;gap:6px}
 .set-card>.set-flag{margin:0;padding:0 12px 7px}
 .set-more{display:none;border-top:1px solid var(--line);padding:8px 12px 10px}
 .set-card.open .set-more{display:block}
@@ -192,6 +192,7 @@ select,input[type=text]{line-height:1.4;min-height:26px}
   background:#ffffff0c;white-space:nowrap;line-height:1.4
 }
 .skill-chip.neg{color:var(--negative);border-color:#8a3030}
+.skill-chip.extra{color:#6cb8ff;border-color:#2f5f8a}
 .skill-chip.torso{color:#ffd24a;border-color:#6a5a30}
 .skill-chip.lost{opacity:.6;text-decoration:line-through}
 

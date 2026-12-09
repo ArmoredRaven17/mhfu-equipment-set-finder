@@ -220,7 +220,7 @@
   // ---- searching ------------------------------------------------------
   let worker = null;
   function startWorker() {
-    worker = new Worker("search-worker.js?v=28");
+    worker = new Worker("search-worker.js?v=30");
     worker.onmessage = e => {
       const msg = e.data;
       stats = msg.stats;
@@ -342,7 +342,7 @@
     const extra = el("div", "card-skills");
     for (const a of r.check.active) {
       if (!a.negative && wantTrees.has(a.tree)) continue;
-      const chip = el("span", "skill-chip" + (a.negative ? " neg" : ""), a.name);
+      const chip = el("span", "skill-chip" + (a.negative ? " neg" : " extra"), a.name);
       chip.title = `${S.trees[a.tree]} ${a.points}`;
       extra.appendChild(chip);
     }
@@ -461,7 +461,10 @@
     if (!results.length) { if (!running) list.appendChild(el("div", "results-empty", "Nothing to show.")); return; }
     const key = SORTS[state.sort][1];
     const flag = r => (r.limited && r.limited.length ? 1 : 0);
-    const sorted = results.slice().sort((a, b) => (flag(a) - flag(b)) || (key(b) - key(a)) || (b.check.defense[1] - a.check.defense[1]));
+    // Sets with extra skills first, sets with a negative skill last; the
+    // chosen sort orders each of the three blocks.
+    const tier = r => (r.check.active.some(a => a.negative) ? 2 : SORTS.extra[1](r) ? 0 : 1);
+    const sorted = results.slice().sort((a, b) => (flag(a) - flag(b)) || (tier(a) - tier(b)) || (key(b) - key(a)) || (b.check.defense[1] - a.check.defense[1]));
     const frag = document.createDocumentFragment();
     sorted.slice(0, LIMIT).forEach((r, i) => frag.appendChild(card(r, i + 1))); // a longer list is cut here, after the sort
     list.appendChild(frag);

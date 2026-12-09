@@ -1,7 +1,7 @@
 // search-worker.js — runs the solver off the main thread and streams results.
 // Messages in:  { type: "run", query, limit }  |  { type: "stop" }
 // Messages out: { type: "results", items, stats }  |  { type: "done", stats }
-importScripts("data/skills.js?v=28", "data/armor.js?v=28", "data/decos.js?v=28", "engine.js?v=28", "search.js?v=28", "guard.js?v=28");
+importScripts("data/skills.js?v=30", "data/armor.js?v=30", "data/decos.js?v=30", "engine.js?v=30", "search.js?v=30", "guard.js?v=30");
 const DATA = { armor: self.SS_ARMOR, decos: self.SS_DECOS, skills: self.SS_SKILLS };
 let run = 0;
 
