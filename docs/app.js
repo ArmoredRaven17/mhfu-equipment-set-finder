@@ -220,7 +220,7 @@
   // ---- searching ------------------------------------------------------
   let worker = null;
   function startWorker() {
-    worker = new Worker("search-worker.js?v=30");
+    worker = new Worker("search-worker.js?v=32");
     worker.onmessage = e => {
       const msg = e.data;
       stats = msg.stats;
@@ -233,7 +233,7 @@
   function search() {
     if (!state.want.length) return;
     if (!worker) startWorker();
-    results = []; stats = null; running = true;
+    results = []; stats = null; running = true; extraName = "";
     ranQuery = query();
     worker.postMessage({ type: "run", query: ranQuery, limit: LIMIT });
     renderResults(); renderStatus();
@@ -260,7 +260,8 @@
     else if (st.stopped) parts.push(`Stopped. ${results.length} sets found before the stop; there may be more.`);
     else if (st.capped) parts.push(`${results.length} sets found; there are more. Add a skill, pin or exclude pieces to narrow the search.`);
     else parts.push(results.length ? `${results.length} set${results.length === 1 ? "" : "s"} found.` : "No set gives those skills.");
-    if (results.length > LIMIT) parts.push(`The first ${LIMIT} by the chosen sort are listed.`);
+    if (extraName) parts.push(`${visible().length} with ${extraName}.`);
+    if (visible().length > LIMIT) parts.push(`The first ${LIMIT} by the chosen sort are listed.`);
     s.appendChild(el("span", "", parts.join(" ")));
     const note = (cls, text) => { s.append(" ", el("span", cls, text)); };
     const flagged = results.filter(r => r.limited && r.limited.length).length;
@@ -453,18 +454,38 @@
     if (drawTimer) return;
     drawTimer = setTimeout(() => { drawTimer = 0; renderResults(); renderStatus(); }, 500);
   }
+  // With Extra Skills on, a drop-down lists the extra skills the sets found
+  // have; choosing one narrows the list to the sets with it.
+  let extraName = "";
+  const extrasOf = r => r.check.active.filter(a => !a.negative && !ranQuery.want.some(w => w[0] === a.tree)).map(a => a.name);
+  const visible = () => (extraName ? results.filter(r => extrasOf(r).includes(extraName)) : results);
+  function renderExtraPick() {
+    const on = !!(ranQuery && ranQuery.extras);
+    $("extraPick").classList.toggle("hidden", !on);
+    if (!on) { extraName = ""; return; }
+    const names = [...new Set(results.flatMap(extrasOf))].sort((a, b) => a.localeCompare(b));
+    const sel = $("extraSelect");
+    const sig = names.join("|");
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.textContent = "";
+      const any = el("option", "", "Any"); any.value = ""; sel.appendChild(any);
+      for (const n of names) { const o = el("option", "", n); o.value = n; sel.appendChild(o); }
+    }
+    if (!names.includes(extraName)) extraName = "";
+    sel.value = extraName;
+  }
+  $("extraSelect").onchange = () => { extraName = $("extraSelect").value; renderResults(); renderStatus(); };
   function renderResults() {
     if (drawTimer) { clearTimeout(drawTimer); drawTimer = 0; }
+    renderExtraPick();
     const list = $("resultsList");
     list.textContent = "";
     if (!ranQuery) { list.appendChild(el("div", "results-empty", "Choose skills on the left, then Search.")); return; }
     if (!results.length) { if (!running) list.appendChild(el("div", "results-empty", "Nothing to show.")); return; }
     const key = SORTS[state.sort][1];
     const flag = r => (r.limited && r.limited.length ? 1 : 0);
-    // Sets with extra skills first, sets with a negative skill last; the
-    // chosen sort orders each of the three blocks.
-    const tier = r => (r.check.active.some(a => a.negative) ? 2 : SORTS.extra[1](r) ? 0 : 1);
-    const sorted = results.slice().sort((a, b) => (flag(a) - flag(b)) || (tier(a) - tier(b)) || (key(b) - key(a)) || (b.check.defense[1] - a.check.defense[1]));
+    const sorted = visible().slice().sort((a, b) => (flag(a) - flag(b)) || (key(b) - key(a)) || (b.check.defense[1] - a.check.defense[1]));
     const frag = document.createDocumentFragment();
     sorted.slice(0, LIMIT).forEach((r, i) => frag.appendChild(card(r, i + 1))); // a longer list is cut here, after the sort
     list.appendChild(frag);
