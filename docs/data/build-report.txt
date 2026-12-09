@@ -1,0 +1,111 @@
+ROM bundle made 2026-11-21 19:52; BOOT.BIN 3070954e2dc88fd0
+armor pieces: 2052 (ROM entries 2052); cross-checked against the LookUp: 2036
+LookUp pieces: 1923; with no ROM piece matched: 0
+decorations: 168, all cross-checked
+trees: 99; ladders (the game's table 0x089B7C80): 98; activated skills: 217
+rank from the LookUp's set: 2036; from rarity alone: 5; no rank: 11
+small monsters: 23; gathering areas no listed quest is set in: Forest and Hills, Snowy Mountains Peak, Tower 2, Tower 3
+made-when (village / guild): every material sourced 1686; a material fell back to the set's rank 339; set rank only 16; nothing known 11
+
+-- armor materials with no source in the LookUp's quest, monster or gathering data (39); the set's rank is used --
+Great Hornfly: 72 pieces
+Pokke Ticket: 50 pieces
+FlynMealPassPlus: 44 pieces
+Dosbiscus: 42 pieces
+Springnight Carp: 42 pieces
+Blackbelt Ticket: 35 pieces
+Expert Ticket: 25 pieces
+FlynMealPassReg: 24 pieces
+Great Ladybug: 24 pieces
+Sinister Cloth: 20 pieces
+Chaos Mushroom: 13 pieces
+Book of Combos 5: 10 pieces
+Hypno Ticket: 10 pieces
+Lavasioth Ticket: 10 pieces
+Congalala Coin: 9 pieces
+Khezu Coin: 9 pieces
+Daimyo Coin: 9 pieces
+Kut-Ku Coin: 9 pieces
+Yian Garuga Coin: 6 pieces
+Shogun Coin: 6 pieces
+Tigrex Coin: 6 pieces
+Expert Coin G: 6 pieces
+BlackBeltCoinG: 6 pieces
+Plesioth Coin: 6 pieces
+Cephadrome Coin: 6 pieces
+Rajang Coin: 5 pieces
+Kirin Coin: 5 pieces
+Fire Coin: 5 pieces
+Diablos Coin: 5 pieces
+Blangonga Coin: 5 pieces
+Gravios Coin: 5 pieces
+Warrior Coin G: 4 pieces
+Legend Coin G: 4 pieces
+Hard Ticket: 3 pieces
+Normal Ticket: 2 pieces
+Gourmet Fish: 1 pieces
+Gourmet Fish+: 1 pieces
+Hot Meat: 1 pieces
+Cold Meat: 1 pieces
+
+-- decoration materials with no source (20); they do not hold a decoration back --
+Chaos Mushroom: 1
+FlynMealPassReg: 2
+Well-Done Steak: 1
+Dosbiscus: 2
+Bughopper: 1
+Great Hornfly: 2
+Steel Egg: 1
+Yambug: 1
+Book of Combos 1: 1
+Springnight Carp: 1
+Mega Juice: 1
+Gourmet Steak: 2
+Burnt Meat: 1
+Comrade Ticket: 1
+FlynMealPassPlus: 1
+Binoculars: 1
+Sinister Cloth: 1
+Gourmet Fish+: 1
+Tailed Frog: 1
+BlackBeltCoinG: 1
+
+-- ROM pieces the LookUp does not have (16) --
+head-44 Felyne Mask (Both, Both, rare 5)
+head-52 Bullfango Mask (Both, Both, rare 5)
+head-54 Blue Piercing (Both, Both, rare 5)
+head-55 Yellow Piercing (Both, Both, rare 5)
+head-56 Black Piercing (Both, Both, rare 5)
+head-63 Skull Face (Both, Both, rare 8)
+head-66 Garuga Mask (Both, Both, rare 5)
+head-234 White Piercing (Both, Both, rare 5)
+head-240 Silence Piercing (Both, Both, rare 2)
+head-309 Sword Saint Piercing (Both, Both, rare 5)
+head-433 Ambitious Piercing (Both, Both, rare 10)
+chest-234 Hunter T-Shirt (Both, Both, rare 8)
+chest-299 Hunting Soul T-Shirt (Both, Both, rare 5)
+chest-413 HuntingSoulT-ShirtX (Both, Both, rare 10)
+chest-414 Hunter T-Shirt X (Both, Both, rare 10)
+waist-322 Borealis Tasset Goku (Blademaster, Female, rare 10)
+
+-- LookUp pieces no ROM piece matched (0) --
+
+-- trees where the LookUp's ladder has other thresholds than the game's (17) --
+Rec Speed: game [20 Damage Rec Speed +2; 10 Damage Rec Speed +1; -10 Damage Rec Speed -1; -20 Damage Rec Speed -2]  LookUp [20 Damage Rec Speed +2; 10 Damage Rec Speed +1; -10 Damage Rec Speed -1]
+Artisan: game [10 Sharpness +1; -10 Sharpness -1]  LookUp [10 Sharpness +1]
+Expert: game [20 Reckless Abandon+3; 15 Reckless Abandon+2; 10 Reckless Abandon+1; -10 Reckless Abandon-1; -15 Reckless Abandon-2; -20 Reckless Abandon-3]  LookUp [20 Reckless Abandon+3; 15 Reckless Abandon+2; 10 Reckless Abandon+1; -10 Reckless Abandon-1]
+Guard: game [20 Guard +2; 10 Guard +1; -10 Guard -1; -15 Guard -2]  LookUp [20 Guard +2; 10 Guard +1; -10 Guard -1]
+Reload: game [20 Reloading Speed +3; 15 Reloading Speed +2; 10 Reloading Speed +1; -10 Reloading Speed -1; -15 Reloading Speed -2; -20 Reloading Speed -3]  LookUp [20 Reloading Speed +3; 15 Reloading Speed +2; 10 Reloading Speed +1; -10 Reloading Speed -1; -15 Reloading Speed -2]
+Recoil: game [20 Recoil Reduction +2; 10 Recoil Reduction +1]  LookUp [20 Recoil Reduction +2; 10 Recoil Reduction +1; -10 Recoil Increase +1; -15 Recoil Increase +2]
+NormalSAdd: game [10 Normal S All LV Add]  LookUp [20 Normal S All LV Add; 15 Normal S LV1 Add]
+Fire Res: game [15 Fire Res +10; 10 Fire Res +5; -10 Fire Res -5; -15 Fire Res -10]  LookUp [20 Fire Res +10; 15 Fire Res +5; 10 Fire Res +3; -10 Fire Res -3; -15 Fire Res -5; -20 Fire Res -10]
+Water Res: game [15 Water Res +10; 10 Water Res +5; -10 Water Res -5; -15 Water Res -10]  LookUp [20 Water Res +10; 15 Water Res +5; 10 Water Res +3; -10 Water Res -3; -15 Water Res -5; -20 Water Res -10]
+Ice Res: game [15 Ice Res +10; 10 Ice Res +5; -10 Ice Res -5; -15 Ice Res -10]  LookUp [20 Ice Res +10; 15 Ice Res +5; 10 Ice Res +3; -10 Ice Res -3; -15 Ice Res -5; -20 Ice Res -10]
+ThunderRes: game [15 Thunder Res +10; 10 Thunder Res +5; -10 Thunder Res -5; -15 Thunder Res -10]  LookUp [20 Thunder Res +10; 15 Thunder Res +5; 10 Thunder Res +3; -10 Thunder Res -3; -15 Thunder Res -5; -20 Thunder Res -10]
+Dragon Res: game [15 Dragon Res +10; 10 Dragon Res +5; -10 Dragon Res -5; -15 Dragon Res -10]  LookUp [20 Dragon Res +10; 15 Dragon Res +5; 10 Dragon Res +3; -10 Dragon Res -3; -15 Dragon Res -5; -20 Dragon Res -10]
+Heat Res: game [15 Heat Cancel [Hi]; 10 Heat Cancel [Lo]; -10 Heat Inc [Lo]; -15 Heat Inc [Hi]]  LookUp [15 Heat Cancel [Hi]; 10 Heat Cancel [Lo]; -10 Heat Inc [Lo]]
+Cold Res: game [15 Cold Elimination[Hi]; 10 Cold Elimination[Lo]; -10 Cold Increase [Lo]; -15 Cold Increase [Hi]]  LookUp [15 Cold Elimination[Hi]; 10 Cold Elimination[Lo]; -10 Cold Increase [Lo]]
+MixSucRate: game [20 Combine Success +45%; 15 Combine Success +25%; 10 Combine Success +15%; -10 Combine Success -5%; -15 Combine Success -10%; -20 Combine Success -15%]  LookUp [20 Combine Success +45%; 15 Combine Success +25%; 10 Combine Success +15%; -10 Combine Success -10%]
+Fatigue: game [10 Fatigue Cancellation]  LookUp [15 Fatigue Cancellation; 10 Fatigue Halved]
+Constitutn: game [15 Constitution +2; 10 Constitution +1; -10 Constitution -1; -15 Constitution -2]  LookUp [15 Constitution +2; 10 Constitution +1]
+
