@@ -220,11 +220,11 @@
   // ---- searching ------------------------------------------------------
   let worker = null;
   function startWorker() {
-    worker = new Worker("search-worker.js?v=20");
+    worker = new Worker("search-worker.js?v=28");
     worker.onmessage = e => {
       const msg = e.data;
       stats = msg.stats;
-      if (msg.type === "results") { for (const r of msg.items) results.push(r); renderResults(); }
+      if (msg.type === "results") { for (const r of msg.items) results.push(r); renderSoon(); }
       if (msg.type === "done") { running = false; renderResults(); }
       renderStatus();
     };
@@ -258,8 +258,9 @@
     const parts = [];
     if (running) parts.push(`Searching… ${results.length} found so far.`);
     else if (st.stopped) parts.push(`Stopped. ${results.length} sets found before the stop; there may be more.`);
-    else if (st.capped) parts.push(`Showing the first ${results.length} sets found; there are more. Add a skill, pin or exclude pieces to narrow the search.`);
+    else if (st.capped) parts.push(`${results.length} sets found; there are more. Add a skill, pin or exclude pieces to narrow the search.`);
     else parts.push(results.length ? `${results.length} set${results.length === 1 ? "" : "s"} found.` : "No set gives those skills.");
+    if (results.length > LIMIT) parts.push(`The first ${LIMIT} by the chosen sort are listed.`);
     s.appendChild(el("span", "", parts.join(" ")));
     const note = (cls, text) => { s.append(" ", el("span", cls, text)); };
     const flagged = results.filter(r => r.limited && r.limited.length).length;
@@ -446,7 +447,14 @@
     renderResults();
   }
 
+  // While a search runs the list is redrawn at most twice a second.
+  let drawTimer = 0;
+  function renderSoon() {
+    if (drawTimer) return;
+    drawTimer = setTimeout(() => { drawTimer = 0; renderResults(); renderStatus(); }, 500);
+  }
   function renderResults() {
+    if (drawTimer) { clearTimeout(drawTimer); drawTimer = 0; }
     const list = $("resultsList");
     list.textContent = "";
     if (!ranQuery) { list.appendChild(el("div", "results-empty", "Choose skills on the left, then Search.")); return; }
@@ -455,7 +463,7 @@
     const flag = r => (r.limited && r.limited.length ? 1 : 0);
     const sorted = results.slice().sort((a, b) => (flag(a) - flag(b)) || (key(b) - key(a)) || (b.check.defense[1] - a.check.defense[1]));
     const frag = document.createDocumentFragment();
-    sorted.forEach((r, i) => frag.appendChild(card(r, i + 1)));
+    sorted.slice(0, LIMIT).forEach((r, i) => frag.appendChild(card(r, i + 1))); // a longer list is cut here, after the sort
     list.appendChild(frag);
   }
 

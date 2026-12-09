@@ -237,4 +237,29 @@ for (const req of ONLY === "1" ? [] : REQUESTS) {
   ok(stats.dropped === 0, `${req.names}: the guard dropped ${stats.dropped}`);
   console.log(`  ${req.names.join(" + ")}: ${n} shown${stats.capped ? " (capped)" : ""}, ${stats.combos} combinations, ${stats.rejected} rejected, ${stats.unresolved} unresolved, ${stats.nodes} nodes, ${Date.now() - t0} ms`);
 }
+
+// Extra skills: for a request, every other tree that some set can add to the
+// wanted skills must show up as an extra skill in the list.
+for (const names of ONLY === "1" ? [] : [["Sharpness +1", "Earplug", "Attack Up (Small)"], ["Evade +1", "Guard +1"]]) {
+  const want = names.map(skill), wanted = new Set(want.map(w => w[0]));
+  const base = { want, cls: 1, gender: 1, weaponSlots: 1, village: 9, guild: 11, noNegative: false, pins: {}, exclude: [], owned: null };
+  const got = new Set(), stats = {};
+  const q = Object.assign({}, base, { extras: true });
+  for (const r of SSGuard.checked(SSSearch.search(DATA, q, { limit: 300 }, stats), q, DATA, stats))
+    if (r) for (const a of r.check.active) if (a.points > 0 && !wanted.has(a.tree)) got.add(a.tree);
+  ok(stats.dropped === 0, `${names} with extras: the guard dropped ${stats.dropped}`);
+  let can = 0;
+  for (const t of Object.keys(DATA.skills.steps).map(Number)) {
+    if (t === DATA.skills.TORSO || wanted.has(t)) continue;
+    const k = [3, 4, 5].find(i => DATA.skills.steps[t][i]);
+    if (k == null) continue;
+    const q4 = Object.assign({}, base, { want: want.concat([[t, DATA.skills.STEP_AT[k]]]) });
+    let found = false;
+    for (const r of SSGuard.checked(SSSearch.search(DATA, q4, { limit: 300 }, {}), q4, DATA, {})) if (r && !r.limited.length) { found = true; break; }
+    if (!found) continue;
+    can++;
+    ok(got.has(t), `${names} with extras: no set shown adds ${DATA.skills.trees[t]}, though one exists`);
+  }
+  console.log(`  ${names.join(" + ")} with extras: ${got.size} extra trees shown, ${can} possible`);
+}
 done("test-search");

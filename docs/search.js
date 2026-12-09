@@ -499,16 +499,9 @@
 
   // ---- public ---------------------------------------------------------
   // One result per combination of groups: the best-defence set of it that
-  // meets the query, plus the interchangeable pieces of each part.
-  // opts: { limit, memberBudget }. Yields results and `null` ticks; the stats
-  // object is filled in as it goes.
-  function* search(data, query, opts, stats) {
-    opts = opts || {};
-    const limit = opts.limit || 300;
-    const budget = opts.memberBudget || 200;
-    Object.assign(stats, { nodes: 0, combos: 0, shown: 0, rejected: 0, unresolved: 0, capped: false });
-    if (!query.want.length) return;
-    const ctx = prepare(data, query);
+  // meets the query, plus the interchangeable pieces of each part. Yields
+  // { build, alts } and `null` ticks.
+  function* resultsOf(ctx, stats, budget) {
     for (const combo of combos(ctx, stats)) {
       if (!combo) { yield null; continue; }
       stats.combos++;
@@ -526,10 +519,97 @@
       }
       const alts = {};
       for (const slot of SLOTS) alts[slot] = combo.groups[slot].members.slice();
-      if (query.extras) extend(ctx, build);
-      stats.shown++;
       yield { build, alts };
-      if (stats.shown >= limit) { stats.capped = true; return; }
+    }
+  }
+
+  // opts: { limit, memberBudget, perExtra, extraLimit }. Yields results and
+  // `null` ticks; the stats object is filled in as it goes.
+  //
+  // With query.extras on, the search is thorough and slow. Before the plain
+  // search, it looks for sets that give the wanted skills AND others, level by
+  // level: first every other tree's first positive skill is added to the
+  // wanted ones, one tree at a time, and the same exact search is run; then
+  // every pair of trees whose single searches both found a set; then triples,
+  // and so on up to the game's limit of active skills. (If a group of extra
+  // skills fits a set, so does every smaller group of them, so a group is
+  // tried only when all of those were found.) Each search that finds sets
+  // keeps its first `perExtra` (fewer for larger groups). A set whose extra skill comes from the armor
+  // is found this way; spare slots alone (extend) cannot find it, and it may
+  // lie past the plain search's result limit. Every set of either pass still
+  // has its spare slots spent by extend().
+  function* search(data, query, opts, stats) {
+    opts = opts || {};
+    const limit = opts.limit || 300;
+    const budget = opts.memberBudget || 200;
+    const perExtra = opts.perExtra || 10;
+    const extraLimit = opts.extraLimit || 3000;
+    Object.assign(stats, { nodes: 0, combos: 0, shown: 0, rejected: 0, unresolved: 0, capped: false, extraLevel: 0 });
+    if (!query.want.length) return;
+    const ctx = prepare(data, query);
+    const seen = new Set();
+    const keyOf = build => SLOTS.map(s => (build.pieces[s] ? build.pieces[s].id : "")).join(",");
+    // The same pieces with other decorations are another set in the first pass.
+    const fullOf = build => keyOf(build) + "|" + SLOTS.map(s => (build.pieces[s] ? build.pieces[s].decos.slice().sort() : "")).join("/") + "/" + build.weapon.decos.slice().sort();
+    const seenFull = new Set();
+    let plainLimit = limit;
+    if (query.extras) {
+      const S = data.skills, AT = S.STEP_AT;
+      const wanted = new Set(ctx.want.map(w => w[0]));
+      const first = new Map(); // tree -> the points of its first positive skill
+      for (const key of Object.keys(S.steps)) {
+        const t = Number(key);
+        if (t === S.TORSO || wanted.has(t)) continue;
+        const k = [3, 4, 5].find(i => S.steps[t][i]);
+        if (k != null) first.set(t, AT[k]);
+      }
+      const trees = [...first.keys()].sort((x, y) => x - y);
+      let level = [[]], found = new Set([""]);
+      const deepest = S.MAX_ACTIVE - wanted.size;
+      outer:
+      for (let depth = 1; depth <= deepest && level.length; depth++) {
+        stats.extraLevel = depth;
+        const next = [], nextFound = new Set();
+        for (const group of level) {
+          for (const t of trees) {
+            if (group.length && t <= group[group.length - 1]) continue;
+            const cand = group.concat([t]);
+            // Every group one smaller must have been found.
+            if (depth > 1 && cand.some((_, i) => !found.has(cand.filter((__, j) => j !== i).join(",")))) continue;
+            const ctx2 = prepare(data, Object.assign({}, query, { want: query.want.concat(cand.map(x => [x, first.get(x)])) }));
+            const side = { nodes: 0, combos: 0, rejected: 0, unresolved: 0 };
+            let n = 0, any = false;
+            for (const r of resultsOf(ctx2, side, budget)) {
+              if (!r) { yield null; continue; }
+              any = true;
+              extend(ctx, r.build);
+              const id = fullOf(r.build);
+              if (!seenFull.has(id)) {
+                seenFull.add(id);
+                seen.add(keyOf(r.build));
+                stats.shown++;
+                yield r;
+                if (stats.shown >= extraLimit) { stats.capped = true; stats.nodes += side.nodes; break outer; }
+              }
+              if (++n >= Math.max(2, Math.floor(perExtra / depth))) { stats.capped = true; break; }
+            }
+            stats.nodes += side.nodes;
+            if (any) { next.push(cand); nextFound.add(cand.join(",")); }
+          }
+        }
+        level = next; found = nextFound;
+      }
+      plainLimit = stats.shown + limit;
+    }
+    for (const r of resultsOf(ctx, stats, budget)) {
+      if (!r) { yield null; continue; }
+      const id = keyOf(r.build);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (query.extras) extend(ctx, r.build);
+      stats.shown++;
+      yield r;
+      if (stats.shown >= plainLimit) { stats.capped = true; return; }
     }
   }
 
