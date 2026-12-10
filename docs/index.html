@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MHFU Equipment Set Finder</title>
 <link rel="icon" type="image/png" href="assets/icons/icon_armor_body_r7.png">
-<link rel="stylesheet" href="styles.css?v=45">
+<link rel="stylesheet" href="styles.css?v=51">
 </head>
 <body>
 <div id="app">
@@ -24,18 +24,18 @@
     <!-- What to search for -->
     <aside class="query-panel" id="queryPanel">
       <div class="res-title">Hunter</div>
-      <div class="q-row"><span class="q-label">Weapon class</span><span class="seg" id="clsSeg"></span></div>
+      <div class="q-row"><span class="q-label">Armor Class</span><span class="seg" id="clsSeg"></span></div>
       <div class="q-row"><span class="q-label">Gender</span><span class="seg" id="genderSeg"></span></div>
       <div class="q-row"><span class="q-label">Weapon slots</span><span class="seg" id="slotSeg"></span></div>
       <div class="q-row"><span class="q-label">Village</span><select class="q-select" id="villageSel"></select></div>
       <div class="q-row"><span class="q-label">Guild</span><select class="q-select" id="guildSel"></select></div>
-      <div class="q-row">
-        <span class="q-label">Allow Negative Skills</span>
-        <span class="seg" id="negSeg"></span>
-      </div>
       <div class="q-row" title="Spends a set's spare slots on decorations that activate more skills">
-        <span class="q-label">Allow Extra Skills</span>
+        <span class="q-label">Display Sets with Extra Skills</span>
         <span class="seg" id="extraSeg"></span>
+      </div>
+      <div class="q-row">
+        <span class="q-label">Display Sets with Negative Skills</span>
+        <span class="seg" id="negSeg"></span>
       </div>
 
       <div class="res-title">Skills</div>
@@ -49,7 +49,7 @@
 
       <div class="q-actions">
         <button id="searchBtn" class="btn primary" title="Searches while checking if Extra or Negative skill sets are possible">Search</button>
-        <button id="quickBtn" class="btn" title="Searches without checking if Extra or Negative skill sets are possible to speed up results.">Quick Search</button>
+        <button id="quickBtn" class="btn" title="Searches without checking for possible Extra Skill, allows Negative Skills, and limits results to the first 100 for speedier results">Quick Search</button>
         <button id="stopBtn" class="btn" disabled>Stop</button>
       </div>
     </aside>
@@ -140,13 +140,13 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="data/skills.js?v=45"></script>
-<script src="data/decos.js?v=45"></script>
-<script src="data/armor.js?v=45"></script>
-<script src="engine.js?v=45"></script>
-<script src="search.js?v=45"></script>
-<script src="guard.js?v=45"></script>
-<script src="app.js?v=45"></script>
-<script src="theme.js?v=45"></script>
+<script src="data/skills.js?v=51"></script>
+<script src="data/decos.js?v=51"></script>
+<script src="data/armor.js?v=51"></script>
+<script src="engine.js?v=51"></script>
+<script src="search.js?v=51"></script>
+<script src="guard.js?v=51"></script>
+<script src="app.js?v=51"></script>
+<script src="theme.js?v=51"></script>
 </body>
 </html>

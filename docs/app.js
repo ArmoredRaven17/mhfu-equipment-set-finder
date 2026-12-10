@@ -222,7 +222,7 @@
   let worker = null;
   let extraMore = 0; // sets the Extra Skills search finds that are not in this list (0 until counted)
   function startWorker() {
-    worker = new Worker("search-worker.js?v=45");
+    worker = new Worker("search-worker.js?v=51");
     worker.onmessage = e => {
       const msg = e.data;
       if (msg.type === "count") { if (!running) { const have = new Set(results.map(r => SSGuard.keyOf(r.build))); extraMore = msg.keys.filter(k => !have.has(k)).length; renderStatus(); } return; }
@@ -286,8 +286,8 @@
     if (st.dropped) note("bad", `${st.dropped} set${st.dropped === 1 ? "" : "s"} failed the second check and ${st.dropped === 1 ? "was" : "were"} not shown.`);
     if (!running && !same(ranQuery, asRun(query()))) note("warn", "The search settings have changed since this list was made.");
     // Known once the background count is in.
-    if (!running && !st.stopped && !ranQuery.extras && extraMore > 0) s.appendChild(el("div", "good", `Enable Allow Extra Skills for ${extraMore} more set${extraMore === 1 ? "" : "s"}`));
-    if (st.rejected && !quick) { const more = el("div", "bad", `Enable Allow Negative Skills for ${st.rejected} more set${st.rejected === 1 ? "" : "s"}`); s.appendChild(more); } // on its own line, below the rest
+    if (!running && !st.stopped && !ranQuery.extras && extraMore > 0) s.appendChild(el("div", "good", `Enable Display Sets with Extra Skills for ${extraMore} more set${extraMore === 1 ? "" : "s"}`));
+    if (st.rejected && !quick) { const more = el("div", "bad", `Enable Display Sets with Negative Skills for ${st.rejected} more set${st.rejected === 1 ? "" : "s"}`); s.appendChild(more); } // on its own line, below the rest
   }
 
   // ---- results --------------------------------------------------------
