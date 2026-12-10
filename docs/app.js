@@ -96,7 +96,7 @@
     for (let i = 0; i < S.MAX_ACTIVE; i++) {
       const mine = state.want[i] || null;
       const sel = el("select", "q-select skill-select");
-      const none = el("option", "", "");
+      const none = el("option", "", "-None-");
       none.value = "";
       sel.appendChild(none);
       for (const sk of SKILLS) {
@@ -139,6 +139,7 @@
     else pins.appendChild(el("div", "q-empty", "No pieces pinned or excluded."));
 
     $("searchBtn").disabled = !state.want.length;
+    $("quickBtn").disabled = !state.want.length;
   }
 
   // A pin or exclusion that the new class or gender cannot wear is dropped.
@@ -219,22 +220,35 @@
 
   // ---- searching ------------------------------------------------------
   let worker = null;
+  let extraMore = 0; // sets the Extra Skills search finds that are not in this list (0 until counted)
   function startWorker() {
-    worker = new Worker("search-worker.js?v=32");
+    worker = new Worker("search-worker.js?v=44");
     worker.onmessage = e => {
       const msg = e.data;
+      if (msg.type === "count") { if (!running) { const have = new Set(results.map(r => SSGuard.keyOf(r.build))); extraMore = msg.keys.filter(k => !have.has(k)).length; renderStatus(); } return; }
       stats = msg.stats;
       if (msg.type === "results") { for (const r of msg.items) results.push(r); renderSoon(); }
-      if (msg.type === "done") { running = false; renderResults(); }
+      if (msg.type === "done") {
+        running = false; renderResults();
+        // Count, in the background, the sets the Extra Skills search finds
+        // that are not in this list.
+        if (!ranQuery.extras && !quick) worker.postMessage({ type: "count", query: Object.assign({}, ranQuery, { extras: true }), limit: LIMIT });
+      }
       renderStatus();
     };
     worker.onerror = e => { running = false; toast("The search stopped on an error: " + e.message); renderStatus(); };
   }
-  function search() {
+  // Quick Search: the plain search only. Allow Negative Skills is followed;
+  // the Extra Skills search is not run whatever its switch says, and the
+  // lines about more sets do not show.
+  let quick = false;
+  const asRun = q => (quick ? Object.assign(q, { extras: false }) : q);
+  function search(isQuick) {
     if (!state.want.length) return;
+    quick = isQuick === true;
     if (!worker) startWorker();
-    results = []; stats = null; running = true; extraName = "";
-    ranQuery = query();
+    results = []; stats = null; running = true; extraName = ""; extraMore = 0;
+    ranQuery = asRun(query());
     worker.postMessage({ type: "run", query: ranQuery, limit: LIMIT });
     renderResults(); renderStatus();
   }
@@ -245,7 +259,8 @@
     if (stats) stats.stopped = true;
     renderStatus();
   }
-  $("searchBtn").onclick = search;
+  $("searchBtn").onclick = () => search(false);
+  $("quickBtn").onclick = () => search(true);
   $("stopBtn").onclick = stop;
 
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -258,7 +273,7 @@
     const parts = [];
     if (running) parts.push(`Searching… ${results.length} found so far.`);
     else if (st.stopped) parts.push(`Stopped. ${results.length} sets found before the stop; there may be more.`);
-    else if (st.capped) parts.push(`${results.length} sets found; there are more. Add a skill, pin or exclude pieces to narrow the search.`);
+    else if (st.capped) parts.push(`${results.length} sets found; there are more.`);
     else parts.push(results.length ? `${results.length} set${results.length === 1 ? "" : "s"} found.` : "No set gives those skills.");
     if (extraName) parts.push(`${visible().length} with ${extraName}.`);
     if (visible().length > LIMIT) parts.push(`The first ${LIMIT} by the chosen sort are listed.`);
@@ -266,10 +281,11 @@
     const note = (cls, text) => { s.append(" ", el("span", cls, text)); };
     const flagged = results.filter(r => r.limited && r.limited.length).length;
     if (flagged) note("warn", `${flagged} of them ${flagged === 1 ? "has" : "have"} more than ${S.MAX_ACTIVE} skills, so a wanted skill does not activate; ${flagged === 1 ? "it is" : "they are"} marked and listed last.`);
-    if (st.rejected) note("warn", `${st.rejected} more reach the points but only with a negative skill.`);
-    if (st.unresolved) note("warn", `${st.unresolved} combinations were not fully tried (too many alike pieces).`);
     if (st.dropped) note("bad", `${st.dropped} set${st.dropped === 1 ? "" : "s"} failed the second check and ${st.dropped === 1 ? "was" : "were"} not shown.`);
-    if (!running && !same(ranQuery, query())) note("warn", "The search settings have changed since this list was made.");
+    if (!running && !same(ranQuery, asRun(query()))) note("warn", "The search settings have changed since this list was made.");
+    // Known once the background count is in.
+    if (!running && !st.stopped && !ranQuery.extras && extraMore > 0) s.appendChild(el("div", "good", `Enable Allow Extra Skills for ${extraMore} more set${extraMore === 1 ? "" : "s"}`));
+    if (st.rejected && !quick) { const more = el("div", "bad", `Enable Allow Negative Skills for ${st.rejected} more set${st.rejected === 1 ? "" : "s"}`); s.appendChild(more); } // on its own line, below the rest
   }
 
   // ---- results --------------------------------------------------------

@@ -1,15 +1,19 @@
 // search-worker.js — runs the solver off the main thread and streams results.
-// Messages in:  { type: "run", query, limit }  |  { type: "stop" }
-// Messages out: { type: "results", items, stats }  |  { type: "done", stats }
-importScripts("data/skills.js?v=32", "data/armor.js?v=32", "data/decos.js?v=32", "engine.js?v=32", "search.js?v=32", "guard.js?v=32");
+// Messages in:  { type: "run", query, limit }  |  { type: "count", query, limit }  |  { type: "stop" }
+// Messages out: { type: "results", items, stats }  |  { type: "done", stats }  |  { type: "count", keys }
+// "count" runs a search and reports only which sets it found (SSGuard.keyOf);
+// any later message ends it.
+importScripts("data/skills.js?v=44", "data/armor.js?v=44", "data/decos.js?v=44", "engine.js?v=44", "search.js?v=44", "guard.js?v=44");
 const DATA = { armor: self.SS_ARMOR, decos: self.SS_DECOS, skills: self.SS_SKILLS };
 let run = 0;
 
 self.onmessage = e => {
   const msg = e.data;
   if (msg.type === "stop") { run++; return; }
-  if (msg.type !== "run") return;
+  if (msg.type !== "run" && msg.type !== "count") return;
   const mine = ++run;
+  const counting = msg.type === "count";
+  const keys = [];
   const stats = {};
   const gen = self.SSGuard.checked(self.SSSearch.search(DATA, msg.query, { limit: msg.limit }, stats), msg.query, DATA, stats);
   const t0 = Date.now();
@@ -22,7 +26,12 @@ self.onmessage = e => {
     while (Date.now() < until) {
       const step = gen.next();
       if (step.done) { finished = true; break; }
-      if (step.value) items.push(step.value);
+      if (step.value) { if (counting) keys.push(self.SSGuard.keyOf(step.value.build)); else items.push(step.value); }
+    }
+    if (counting) {
+      if (finished) self.postMessage({ type: "count", keys });
+      else setTimeout(slice, 0);
+      return;
     }
     stats.ms = Date.now() - t0;
     const out = Object.assign({}, stats, { droppedSets: undefined });

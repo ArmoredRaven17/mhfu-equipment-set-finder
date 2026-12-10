@@ -25,5 +25,8 @@
       yield r;
     }
   }
-  g.SSGuard = { checked };
+  // One set's identity: its pieces and where each decoration sits.
+  const SLOTS = ["head", "chest", "arms", "waist", "legs"];
+  const keyOf = build => SLOTS.map(s => (build.pieces[s] ? build.pieces[s].id + ":" + build.pieces[s].decos.slice().sort() : "")).join("/") + "/" + build.weapon.decos.slice().sort();
+  g.SSGuard = { checked, keyOf };
 })(typeof window !== "undefined" ? window : globalThis);
