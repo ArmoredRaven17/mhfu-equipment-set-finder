@@ -222,7 +222,7 @@
   let worker = null;
   let extraMore = 0; // sets the Extra Skills search finds that are not in this list (0 until counted)
   function startWorker() {
-    worker = new Worker("search-worker.js?v=44");
+    worker = new Worker("search-worker.js?v=45");
     worker.onmessage = e => {
       const msg = e.data;
       if (msg.type === "count") { if (!running) { const have = new Set(results.map(r => SSGuard.keyOf(r.build))); extraMore = msg.keys.filter(k => !have.has(k)).length; renderStatus(); } return; }
@@ -238,18 +238,20 @@
     };
     worker.onerror = e => { running = false; toast("The search stopped on an error: " + e.message); renderStatus(); };
   }
-  // Quick Search: the plain search only. Allow Negative Skills is followed;
-  // the Extra Skills search is not run whatever its switch says, and the
-  // lines about more sets do not show.
+  // Quick Search: the plain search only, and its first QUICK_LIMIT sets.
+  // Negative skills are allowed (ruling them out is the slow part) and the
+  // Extra Skills search is not run, whatever the two switches say; the lines
+  // about more sets do not show.
+  const QUICK_LIMIT = 100;
   let quick = false;
-  const asRun = q => (quick ? Object.assign(q, { extras: false }) : q);
+  const asRun = q => (quick ? Object.assign(q, { noNegative: false, extras: false }) : q);
   function search(isQuick) {
     if (!state.want.length) return;
     quick = isQuick === true;
     if (!worker) startWorker();
     results = []; stats = null; running = true; extraName = ""; extraMore = 0;
     ranQuery = asRun(query());
-    worker.postMessage({ type: "run", query: ranQuery, limit: LIMIT });
+    worker.postMessage({ type: "run", query: ranQuery, limit: quick ? QUICK_LIMIT : LIMIT });
     renderResults(); renderStatus();
   }
   function stop() {
