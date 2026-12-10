@@ -19,7 +19,7 @@
 
   // ---- state ----------------------------------------------------------
   const state = {
-    cls: 1, gender: 1, weaponSlots: 0, village: 9, guild: 11, noNegative: false, extras: false,
+    cls: 1, gender: 1, weaponSlots: 0, village: 9, guild: 11, noNegative: true, extras: true,
     want: [],          // [[tree, threshold]]
     pins: {},          // slot -> id
     exclude: [],       // "slot-id"
