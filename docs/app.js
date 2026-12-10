@@ -43,6 +43,29 @@
   SKILLS.sort((a, b) => a.name.localeCompare(b.name));
   const skillName = (tree, thr) => (S.active[tree].find(l => l[0] === thr) || [0, "?"])[1];
 
+
+  // Drop-downs can be stepped through without opening them: with the cursor
+  // over one, the mouse wheel moves to the next choice (the page does not
+  // scroll meanwhile). The arrow keys do the same for a focused one; a list
+  // that is redrawn after a change keeps its focus, so that can go on.
+  document.addEventListener("wheel", e => {
+    const sel = e.target;
+    if (!(sel instanceof HTMLSelectElement) || sel.disabled) return;
+    e.preventDefault();
+    const dir = e.deltaY > 0 ? 1 : -1;
+    let i = sel.selectedIndex + dir;
+    while (i >= 0 && i < sel.options.length && sel.options[i].disabled) i += dir;
+    if (i < 0 || i >= sel.options.length) return;
+    sel.selectedIndex = i;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  }, { passive: false });
+  // Redraw a box of drop-downs and give the focus back to the one that had it.
+  function keepFocus(box, redraw) {
+    const at = [...box.querySelectorAll("select")].indexOf(document.activeElement);
+    redraw();
+    if (at >= 0) { const again = box.querySelectorAll("select")[at]; if (again && !again.disabled) again.focus(); }
+  }
+
   function toast(msg) {
     const t = $("toast");
     t.textContent = msg; t.classList.remove("hidden");
@@ -111,7 +134,7 @@
         const next = [];
         for (const x of want.querySelectorAll("select")) if (x.value) next.push(x.value.split(":").map(Number));
         state.want = next;
-        changed();
+        keepFocus(want, changed);
       };
       want.appendChild(sel);
     }
