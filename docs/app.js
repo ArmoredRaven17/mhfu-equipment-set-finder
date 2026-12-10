@@ -222,7 +222,7 @@
   let worker = null;
   let extraMore = 0; // sets the Extra Skills search finds that are not in this list (0 until counted)
   function startWorker() {
-    worker = new Worker("search-worker.js?v=51");
+    worker = new Worker("search-worker.js?v=52");
     worker.onmessage = e => {
       const msg = e.data;
       if (msg.type === "count") { if (!running) { const have = new Set(results.map(r => SSGuard.keyOf(r.build))); extraMore = msg.keys.filter(k => !have.has(k)).length; renderStatus(); } return; }
@@ -374,6 +374,10 @@
 
     const more = el("div", "set-more");
     const grid = el("div", "set-pieces");
+    // The weapon's slots come first.
+    if (q.weaponSlots) {
+      grid.append(el("span"), el("span", "p-name p-weapon", KIND.weapon), el("span", "p-slots", slotsText(q.weaponSlots)), el("span", "p-decos", decoNames(r.build.weapon.decos)), el("span", "p-acts"));
+    }
     for (const slot of SLOTS) {
       const p = r.build.pieces[slot];
       const a = p ? DATA.armor[slot][p.id] : null;
@@ -392,9 +396,6 @@
         }
       }
       grid.append(icon, name, el("span", "p-slots", a ? slotsText(a.s) : ""), el("span", "p-decos", p ? decoNames(p.decos) : ""), acts);
-    }
-    if (q.weaponSlots) {
-      grid.append(el("span"), el("span", "p-name p-weapon", KIND.weapon), el("span", "p-slots", slotsText(q.weaponSlots)), el("span", "p-decos", decoNames(r.build.weapon.decos)), el("span", "p-acts"));
     }
     more.appendChild(grid);
 
@@ -436,13 +437,13 @@
   function setText(r, n) {
     const q = ranQuery, signed = v => (v > 0 ? "+" + v : String(v));
     const lines = [`Result #${n}`];
+    if (q.weaponSlots) { const d = decoNames(r.build.weapon.decos); lines.push(`${KIND.weapon} ${slotsText(q.weaponSlots)}` + (d ? ` [${d}]` : "")); }
     for (const slot of SLOTS) {
       const p = r.build.pieces[slot];
       if (!p) continue;
       const a = DATA.armor[slot][p.id], d = decoNames(p.decos);
       lines.push(a.n + (d ? ` [${d}]` : ""));
     }
-    if (q.weaponSlots) { const d = decoNames(r.build.weapon.decos); lines.push(`${KIND.weapon} ${slotsText(q.weaponSlots)}` + (d ? ` [${d}]` : "")); }
     lines.push("", "Active Skills");
     for (const a of r.check.active) lines.push(`${a.name} (${S.trees[a.tree]} ${signed(a.points)})`);
     if (r.limited && r.limited.length) lines.push(`Does not activate: ${r.limited.map(t => (r.check.lost.find(a => a.tree === t) || { name: S.trees[t] }).name).join(", ")}`);

@@ -3,7 +3,7 @@
 // Messages out: { type: "results", items, stats }  |  { type: "done", stats }  |  { type: "count", keys }
 // "count" runs a search and reports only which sets it found (SSGuard.keyOf);
 // any later message ends it.
-importScripts("data/skills.js?v=51", "data/armor.js?v=51", "data/decos.js?v=51", "engine.js?v=51", "search.js?v=51", "guard.js?v=51");
+importScripts("data/skills.js?v=52", "data/armor.js?v=52", "data/decos.js?v=52", "engine.js?v=52", "search.js?v=52", "guard.js?v=52");
 const DATA = { armor: self.SS_ARMOR, decos: self.SS_DECOS, skills: self.SS_SKILLS };
 let run = 0;
 
