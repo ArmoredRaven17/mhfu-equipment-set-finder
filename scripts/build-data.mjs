@@ -118,6 +118,7 @@ const sig = (pairs, slots) => pairs.map(([t, n]) => `${t}:${n}`).sort().join(","
 const armor = { head: {}, chest: {}, arms: {}, waist: {}, legs: {} };
 let nPieces = 0, nChecked = 0;
 const pieceMats = new Map();
+const pieceRecipe = new Map(); // piece -> [[material, quantity], ...]
 const noRank = [], unmatched = [];
 for (const e of romArmor) {
   const [slot, idStr] = e.id.split("-");
@@ -142,7 +143,7 @@ for (const e of romArmor) {
   const luName = LU_PIECE[name] || name;
   let hits = luIdx.get(`${slot}|${luName}|${e.class}`);
   if (!hits) for (const c of ["Both", "Blademaster", "Gunner"]) { hits = hits || luIdx.get(`${slot}|${luName}|${c}`); }
-  let rank = null, mats = null;
+  let rank = null, mats = null, recipe = null;
   if (hits) {
     const mine = sig(torso ? [[TORSO, 1]] : sk, p.slots);
     const same = hits.filter(h => sig(h.p.skills.map(x => {
@@ -154,6 +155,7 @@ for (const e of romArmor) {
       nChecked++;
       for (const h of same) h.hit = true;
       mats = same.map(h => h.p.materials.map(m => m.name));
+      recipe = same[0].p.materials.map(m => [m.name, m.qty]);
       const ranks = new Set(same.map(h => RANK[h.s.rank]));
       if (ranks.size === 1) rank = [...ranks][0];
       else errors.push(`${e.id} ${name}: LookUp gives ${ranks.size} ranks`);
@@ -171,6 +173,7 @@ for (const e of romArmor) {
     sk, ...(torso ? { t: 1 } : {}), res: e.res, d: [d[0], d[d.length - 1]], k: rank,
   };
   pieceMats.set(armor[slot][id], mats);
+  pieceRecipe.set(armor[slot][id], recipe);
   nPieces++;
 }
 // Rank from rarity, only where the LookUp's sets of that rarity all agree.
@@ -234,6 +237,30 @@ for (const d of romDecos) {
 }
 if (Object.keys(decos).length !== 168) errors.push(`expected 168 decorations, got ${Object.keys(decos).length}`);
 
+// ---- materials --------------------------------------------------------
+// What each piece is made from at the smithy: materials[part][id] is a flat
+// list of item index, quantity, item index, quantity ...; items[] holds the
+// names. The page shows it on a result; the search does not read it.
+const materials = { items: [] };
+{
+  const idx = new Map();
+  for (const slot of Object.keys(armor)) {
+    materials[slot] = {};
+    for (const [id, a] of Object.entries(armor[slot])) {
+      const rec = pieceRecipe.get(a);
+      if (!rec || !rec.length) continue;
+      const flat = [];
+      for (const [n, q] of rec) {
+        const name = norm(n);
+        if (!name || !(q > 0)) errors.push(`${a.n}: material ${n} x${q}`);
+        if (!idx.has(name)) { idx.set(name, materials.items.length); materials.items.push(name); }
+        flat.push(idx.get(name), q);
+      }
+      materials[slot][id] = flat;
+    }
+  }
+}
+
 // ---- report and output ------------------------------------------------
 report.unshift(
   `ROM bundle made ${manifest.made}; BOOT.BIN ${manifest.rom["BOOT.BIN sha256"].slice(0, 16)}`,
@@ -272,6 +299,7 @@ const emit = (file, name, obj) =>
 emit("skills.js", "SS_SKILLS", skills);
 emit("armor.js", "SS_ARMOR", armor);
 emit("decos.js", "SS_DECOS", decos);
+emit("materials.js", "SS_MATERIALS", materials);
 writeFileSync(join(OUT, "build-report.txt"), report.join("\n") + "\n");
 console.log(report.slice(0, 6).join("\n"));
 console.log(`written to ${OUT}`);

@@ -404,6 +404,12 @@ select,input[type=text]{line-height:1.4;min-height:26px}
 .set-grid .g-v{font-variant-numeric:tabular-nums;opacity:.8;text-align:right}
 .set-grid .pos{color:var(--positive);opacity:1}
 .set-grid .neg{color:var(--negative);opacity:1}
+.set-grid.set-mats{flex:1 1 100%;min-width:0}
+.results-list.no-mats .set-mats{display:none}
+.mat-pieces{display:flex;flex-wrap:wrap;gap:10px 28px}
+.mat-name{font-size:12.5px;line-height:1.45;margin-bottom:2px}
+.mat-piece .g-rows{font-size:12px}
+.mat-piece .g-k{opacity:.8;white-space:nowrap}
 .set-note{margin-top:8px;font-size:12px;color:#ffd24a}
 .set-grid .g-k[class*="el-"],.set-side .k[class*="el-"]{opacity:1}
 .set-grid .g-rows.three{grid-template-columns:auto auto auto}

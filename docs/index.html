@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MHFU Equipment Set Finder</title>
 <link rel="icon" type="image/png" href="assets/icons/icon_armor_body_r7.png">
-<link rel="stylesheet" href="styles.css?v=52">
+<link rel="stylesheet" href="styles.css?v=55">
 </head>
 <body>
 <div id="app">
@@ -36,6 +36,10 @@
       <div class="q-row">
         <span class="q-label">Display Sets with Negative Skills</span>
         <span class="seg" id="negSeg"></span>
+      </div>
+      <div class="q-row" title="Shows what each armor piece is made from on every result, and in Copy All. It changes the display only, not the search.">
+        <span class="q-label">Display Material Lists</span>
+        <span class="seg" id="matsSeg"></span>
       </div>
 
       <div class="res-title">Skills</div>
@@ -144,10 +148,11 @@
 <script src="data/skills.js?v=52"></script>
 <script src="data/decos.js?v=52"></script>
 <script src="data/armor.js?v=52"></script>
+<script src="data/materials.js?v=1"></script>
 <script src="engine.js?v=52"></script>
 <script src="search.js?v=52"></script>
 <script src="guard.js?v=52"></script>
-<script src="app.js?v=54"></script>
+<script src="app.js?v=59"></script>
 <script src="theme.js?v=52"></script>
 </body>
 </html>

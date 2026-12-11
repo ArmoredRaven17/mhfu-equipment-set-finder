@@ -24,11 +24,12 @@
     pins: {},          // slot -> id
     exclude: [],       // "slot-id"
     sort: "def",
+    mats: true,        // show the Materials list on each result
   };
   let results = [], stats = null, running = false, ranQuery = null;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || "null");
-    if (saved) for (const k of ["cls", "gender", "weaponSlots", "village", "guild", "noNegative", "extras", "want", "pins", "exclude", "sort"]) if (saved[k] != null) state[k] = saved[k];
+    if (saved) for (const k of ["cls", "gender", "weaponSlots", "village", "guild", "noNegative", "extras", "want", "pins", "exclude", "sort", "mats"]) if (saved[k] != null) state[k] = saved[k];
     state.want = state.want.filter(([t, thr]) => (S.active[t] || []).some(l => l[0] === thr && thr > 0)).slice(0, S.MAX_ACTIVE);
     for (const slot of Object.keys(state.pins)) if (!DATA.armor[slot] || !DATA.armor[slot][state.pins[slot]]) delete state.pins[slot];
     state.exclude = state.exclude.filter(k => { const [s, id] = k.split("-"); return DATA.armor[s] && DATA.armor[s][id]; });
@@ -111,6 +112,17 @@
     levels("guildSel", GUILD, () => state.guild, v => { state.guild = v; });
     seg("negSeg", [[false, "Yes"], [true, "No"]], () => state.noNegative, v => { state.noNegative = v; });
     seg("extraSeg", [[true, "Yes"], [false, "No"]], () => state.extras, v => { state.extras = v; });
+    // Display only: the results on screen are kept and nothing is searched again.
+    {
+      const box = $("matsSeg");
+      box.textContent = "";
+      for (const [value, label] of [[true, "Yes"], [false, "No"]]) {
+        const b = el("button", state.mats === value ? "active" : "", label);
+        b.type = "button";
+        b.onclick = () => { state.mats = value; remember(); renderQuery(); showMats(); };
+        box.appendChild(b);
+      }
+    }
 
     // Six dropdowns, one per skill the game can activate. A tree chosen in
     // one is greyed out in the others.
@@ -366,16 +378,20 @@
     if (state.sort === "extra") num(side, "Extra skills", SORTS.extra[1](r));
     if (r.check.spare) num(side, "Spare slots", r.check.spare);
     head.append(names, side);
-    const copy = el("button", "link-btn copy-btn", "Copy");
-    copy.title = "Copy this set as text";
-    copy.onclick = e => {
-      e.stopPropagation();
-      const done = () => toast(`Result #${n} copied.`), failed = () => toast("Could not copy.");
-      const text = setText(r, n);
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, failed);
-      else failed();
-    };
-    side.appendChild(copy);
+    // Copy All: the whole card as text. Copy Equipment: the pieces and
+    // their decorations alone.
+    for (const [label, title, all] of [["Copy All", "Copy this set as text, with its skills, defense, resistances and materials", true], ["Copy Equipment", "Copy this set's pieces and decorations as text", false]]) {
+      const copy = el("button", "link-btn copy-btn", label);
+      copy.title = title;
+      copy.onclick = e => {
+        e.stopPropagation();
+        const done = () => toast(`Result #${n} copied.`), failed = () => toast("Could not copy.");
+        const text = setText(r, n, all);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, failed);
+        else failed();
+      };
+      side.appendChild(copy);
+    }
     head.onclick = () => { if (shut.has(key)) shut.delete(key); else shut.add(key); c.classList.toggle("open"); };
     c.appendChild(head);
 
@@ -450,14 +466,54 @@
     def.append(el("span", "g-k", `${r.check.defense[0]} – ${r.check.defense[1]}`));
     resBox.prepend(el("div", "g-title", "Defense"), def);
     grids.appendChild(resBox);
+    // What each piece is made from.
+    {
+      const rows = matsOf(r);
+      if (rows.length) {
+        const box = el("div", "set-grid set-mats");
+        box.appendChild(el("div", "g-title", "Materials"));
+        const cols = el("div", "mat-pieces");
+        for (const [name, list] of rows) {
+          const one = el("div", "mat-piece");
+          one.appendChild(el("div", "mat-name", name));
+          const t = el("div", "g-rows");
+          if (!list) t.append(el("span", "g-k", "N/A"));
+          else for (const [item, qty] of list) t.append(el("span", "g-k", item), el("span", "g-v", "×" + qty));
+          one.appendChild(t);
+          cols.appendChild(one);
+        }
+        box.appendChild(cols);
+        grids.appendChild(box);
+      }
+    }
     more.appendChild(grids);
     if (r.check.torsoCount) more.appendChild(el("div", "set-note", `Torso Inc ×${r.check.torsoCount}`));
     c.appendChild(more);
     return c;
   }
 
-  // A result as plain text, for the Copy button.
-  function setText(r, n) {
+  const showMats = () => $("resultsList").classList.toggle("no-mats", !state.mats);
+  showMats();
+
+  // What each piece of a result is made from: [piece name, [[item, quantity], ...]],
+  // or [piece name, null] for a piece the smithy has no recipe for.
+  function matsOf(r) {
+    const M = window.SS_MATERIALS, rows = [];
+    for (const slot of SLOTS) {
+      const p = r.build.pieces[slot];
+      if (!p || !M || !M[slot]) continue; // a talisman is not made at the smithy
+      const list = M[slot][p.id];
+      if (!list) { rows.push([DATA.armor[slot][p.id].n, null]); continue; }
+      const parts = [];
+      for (let i = 0; i < list.length; i += 2) parts.push([M.items[list[i]], list[i + 1]]);
+      rows.push([DATA.armor[slot][p.id].n, parts]);
+    }
+    return rows;
+  }
+
+  // A result as plain text, for the Copy buttons: the pieces and their
+  // decorations, and with `all` everything else the card shows.
+  function setText(r, n, all) {
     const q = ranQuery, signed = v => (v > 0 ? "+" + v : String(v));
     const lines = [`Result #${n}`];
     if (q.weaponSlots) { const d = decoNames(r.build.weapon.decos); lines.push(`${KIND.weapon} ${slotsText(q.weaponSlots)}` + (d ? ` [${d}]` : "")); }
@@ -467,11 +523,15 @@
       const a = DATA.armor[slot][p.id], d = decoNames(p.decos);
       lines.push(a.n + (d ? ` [${d}]` : ""));
     }
+    if (!all) return lines.join("\n");
     lines.push("", "Active Skills");
     for (const a of r.check.active) lines.push(`${a.name} (${S.trees[a.tree]} ${signed(a.points)})`);
     if (r.limited && r.limited.length) lines.push(`Does not activate: ${r.limited.map(t => (r.check.lost.find(a => a.tree === t) || { name: S.trees[t] }).name).join(", ")}`);
     lines.push("", `Defense ${r.check.defense[0]} – ${r.check.defense[1]}`);
     lines.push(r.check.res.map((v, i) => `${RES[i]} ${signed(v)}`).join(", "));
+    const mats = state.mats ? matsOf(r) : [];
+    if (mats.length) lines.push("", "Materials");
+    for (const [name, list] of mats) { lines.push(name); if (!list) lines.push("  N/A"); else for (const [item, qty] of list) lines.push(`  ${item} ×${qty}`); }
     return lines.join("\n");
   }
 
