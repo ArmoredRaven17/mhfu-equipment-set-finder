@@ -19,7 +19,7 @@
 
   // ---- state ----------------------------------------------------------
   const state = {
-    cls: 1, gender: 1, weaponSlots: 0, village: 9, guild: 11, noNegative: true, extras: true,
+    cls: 1, gender: 1, weaponSlots: 0, village: 9, guild: 11, noNegative: true, extras: true, uncraftable: true,
     want: [],          // [[tree, threshold]]
     pins: {},          // slot -> id
     exclude: [],       // "slot-id"
@@ -29,7 +29,7 @@
   let results = [], stats = null, running = false, ranQuery = null;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) || "null");
-    if (saved) for (const k of ["cls", "gender", "weaponSlots", "village", "guild", "noNegative", "extras", "want", "pins", "exclude", "sort", "mats"]) if (saved[k] != null) state[k] = saved[k];
+    if (saved) for (const k of ["cls", "gender", "weaponSlots", "village", "guild", "noNegative", "extras", "uncraftable", "want", "pins", "exclude", "sort", "mats"]) if (saved[k] != null) state[k] = saved[k];
     state.want = state.want.filter(([t, thr]) => (S.active[t] || []).some(l => l[0] === thr && thr > 0)).slice(0, S.MAX_ACTIVE);
     for (const slot of Object.keys(state.pins)) if (!DATA.armor[slot] || !DATA.armor[slot][state.pins[slot]]) delete state.pins[slot];
     state.exclude = state.exclude.filter(k => { const [s, id] = k.split("-"); return DATA.armor[s] && DATA.armor[s][id]; });
@@ -78,7 +78,7 @@
   function query() {
     return {
       want: state.want.map(w => w.slice()), cls: state.cls, gender: state.gender, weaponSlots: state.weaponSlots,
-      village: state.village, guild: state.guild, noNegative: state.noNegative, extras: state.extras, pins: Object.assign({}, state.pins), exclude: state.exclude.slice(),
+      village: state.village, guild: state.guild, noNegative: state.noNegative, extras: state.extras, uncraftable: state.uncraftable, pins: Object.assign({}, state.pins), exclude: state.exclude.slice(),
       owned: null,
     };
   }
@@ -110,6 +110,7 @@
     seg("slotSeg", [[0, "0"], [1, "1"], [2, "2"], [3, "3"]], () => state.weaponSlots, v => { state.weaponSlots = v; });
     levels("villageSel", VILLAGE, () => state.village, v => { state.village = v; });
     levels("guildSel", GUILD, () => state.guild, v => { state.guild = v; });
+    seg("uncraftSeg", [[true, "Yes"], [false, "No"]], () => state.uncraftable, v => { state.uncraftable = v; });
     seg("negSeg", [[false, "Yes"], [true, "No"]], () => state.noNegative, v => { state.noNegative = v; });
     seg("extraSeg", [[true, "Yes"], [false, "No"]], () => state.extras, v => { state.extras = v; });
     // Display only: the results on screen are kept and nothing is searched again.
@@ -257,7 +258,7 @@
   let worker = null;
   let extraMore = 0; // sets the Extra Skills search finds that are not in this list (0 until counted)
   function startWorker() {
-    worker = new Worker("search-worker.js?v=52");
+    worker = new Worker("search-worker.js?v=53");
     worker.onmessage = e => {
       const msg = e.data;
       if (msg.type === "count") { if (!running) { const have = new Set(results.map(r => SSGuard.keyOf(r.build))); extraMore = msg.keys.filter(k => !have.has(k)).length; renderStatus(); } return; }

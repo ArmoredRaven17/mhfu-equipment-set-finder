@@ -25,7 +25,10 @@ const TREES = [2, 3, 4, 5, 6, 7];
 // Small steps (3 / 5 / 7 where the game has 10 / 15 / 20) keep the brute
 // force small; the checker and the solver both read the steps from the table.
 const STEPS = [-7, -5, -3, 3, 5, 7];
-function makeTables(R, maxActive) {
+// U draws which pieces have no smithy recipe (u: 1) and whether the query
+// leaves them out. It is a second generator, so the tables and queries are
+// the ones R alone would make.
+function makeTables(R, maxActive, U) {
   const rows = [], names = {};
   let id = 0;
   for (const t of TREES) {
@@ -48,6 +51,7 @@ function makeTables(R, maxActive) {
         s: torso ? 0 : R.int(0, 3), sk, res: [0, 0, 0, 0, 0], d: [R.int(1, 9), R.int(10, 40)],
         k: 0, a: R.pick(MASKS), ...(torso ? { t: 1 } : {}),
       };
+      if (U && U.chance(0.3)) armor[slot][id].u = 1;
     }
   }
   const decos = {};
@@ -61,7 +65,7 @@ function makeTables(R, maxActive) {
   }
   return { skills, armor, decos };
 }
-function makeQuery(R, T) {
+function makeQuery(R, T, U) {
   const want = [];
   const trees = TREES.slice().sort(() => R.next() - 0.5).slice(0, R.int(1, 3));
   for (const t of trees) { const ups = T.skills.active[t].filter(l => l[0] > 0); if (ups.length) want.push([t, R.pick(ups)[0]]); }
@@ -75,6 +79,7 @@ function makeQuery(R, T) {
     for (const s of SLOTS) q.owned.armor[s] = Object.keys(T.armor[s]).map(Number).filter(() => R.chance(0.75));
     for (const id of Object.keys(T.decos)) q.owned.decos[id] = R.pick([0, 1, 1, 2, 3, 9]);
   }
+  if (U) { const pick = U.pick([undefined, true, false, false]); if (pick !== undefined) q.uncraftable = pick; }
   return q;
 }
 
@@ -131,25 +136,33 @@ function brute(T, q) {
   const opts = SLOTS.map(s => SSSearch.candidates(T, q, s).length ? Object.keys(T.armor[s]).map(Number) : [null]);
   const found = new Set();
   (function rec(i, ids) {
-    if (i === SLOTS.length) { if (bruteOne(T, q, ids)) found.add(SLOTS.map(s => ids[s]).join("/")); return; }
+    if (i === SLOTS.length) { if (craftable(T, q, ids) && bruteOne(T, q, ids)) found.add(SLOTS.map(s => ids[s]).join("/")); return; }
     for (const id of opts[i]) { ids[SLOTS[i]] = id; rec(i + 1, ids); }
   })(0, {});
   return found;
 }
 const keyOf = b => SLOTS.map(s => (b.pieces[s] ? b.pieces[s].id : null)).join("/");
+// With the Uncraftable armor option off, the only piece with no smithy recipe
+// a set may hold is a pinned one. Read off the tables, not through the checker.
+const craftable = (T, q, ids) => q.uncraftable !== false ||
+  SLOTS.every(s => ids[s] == null || !T.armor[s][ids[s]].u || (q.pins && q.pins[s] === ids[s]));
+const idsOf = b => Object.fromEntries(SLOTS.map(s => [s, b.pieces[s] ? b.pieces[s].id : null]));
 
 // ---- part 1 -----------------------------------------------------------
 const ONLY = process.argv[3];
 const CASES = ONLY === "2" ? 0 : Number(process.argv[2] || 400);
 let nonEmpty = 0, totalSets = 0;
 for (let seed = 1; seed <= CASES; seed++) {
-  const R = rng(seed);
-  const T = makeTables(R);
-  const q = makeQuery(R, T);
+  const R = rng(seed), U = rng(7000000 + seed);
+  const T = makeTables(R, 0, U);
+  const q = makeQuery(R, T, U);
   const want = brute(T, q);
   const got = new Set();
   let allOk = true;
-  for (const b of SSSearch.all(T, q)) { got.add(keyOf(b)); if (!SSEngine.verify(b, q, T).ok) allOk = false; }
+  for (const b of SSSearch.all(T, q)) {
+    got.add(keyOf(b)); if (!SSEngine.verify(b, q, T).ok) allOk = false;
+    ok(craftable(T, q, idsOf(b)), `seed ${seed}: all() returned an unpinned piece with no recipe, the option off`);
+  }
   const missed = [...want].filter(k => !got.has(k)), extra = [...got].filter(k => !want.has(k));
   ok(allOk, `seed ${seed}: a set from all() fails the checker`);
   ok(!missed.length, `seed ${seed}: missed ${missed.length} set(s), e.g. ${missed[0]}`);
@@ -182,9 +195,9 @@ console.log(`part 1: ${CASES} random cases, ${nonEmpty} with at least one set, $
 {
   let sets = 0, missed = 0, missedNeg = 0, flagged = 0, cases = Math.floor(CASES / 4);
   for (let seed = 1; seed <= cases; seed++) {
-    const R = rng(100000 + seed);
-    const T = makeTables(R, 3);
-    const q = makeQuery(R, T);
+    const R = rng(100000 + seed), U = rng(7100000 + seed);
+    const T = makeTables(R, 3, U);
+    const q = makeQuery(R, T, U);
     const want = brute(T, q);
     const got = new Set();
     for (const b of SSSearch.all(T, q)) { got.add(keyOf(b)); const v = SSEngine.verify(b, q, T); if (v.limited.length) flagged++; ok(v.ok, `limit seed ${seed}: a set from all() fails the checker`); }
@@ -204,6 +217,31 @@ console.log(`part 1: ${CASES} random cases, ${nonEmpty} with at least one set, $
   console.log(`part 1b: ${cases} cases with the limit at 3: ${sets} sets, ${missed} not found, ${missedNeg} not found with negative skills hidden (allowed), ${flagged} returned flagged`);
 }
 
+// ---- the Uncraftable armor option, on a fixed small table -------------------
+// Two heads give the wanted skill; head 2 has no smithy recipe.
+{
+  const A = encode(withTop(region(1, 1)));
+  const piece = (n, sk, u) => ({ n, r: 1, c: 0, g: 0, s: 0, sk, res: [0, 0, 0, 0, 0], d: [1, 2], k: 0, a: A, ...(u ? { u: 1 } : {}) });
+  const T = { skills: makeSkills([[2, 0, 0, 0, 1, 1, 1]], { 1: "S1" }, STEPS), decos: {},
+    armor: { head: { 1: piece("h1", [[2, 3]]), 2: piece("h2", [[2, 3]], 1), 3: piece("h3", [[2, 4]], 1) }, chest: { 1: piece("c1", []) }, arms: { 1: piece("a1", []) }, waist: { 1: piece("w1", []) }, legs: { 1: piece("l1", [], 1), 2: piece("l2", []) } } };
+  const Q = o => Object.assign({ want: [[2, 3]], cls: 1, gender: 1, weaponSlots: 0, village: 9, guild: 11, noNegative: false, pins: {}, exclude: [], owned: null }, o);
+  const sets = q => [...SSSearch.all(T, q)].map(b => `${b.pieces.head.id}/${b.pieces.legs.id}`).sort().join(" ");
+  const every = "1/1 1/2 2/1 2/2 3/1 3/2";
+  ok(sets(Q({})) === every && sets(Q({ uncraftable: true })) === every, `option on or missing: every set (${sets(Q({}))})`);
+  ok(sets(Q({ uncraftable: false })) === "1/2", `option off: only the craftable set (${sets(Q({ uncraftable: false }))})`);
+  ok(sets(Q({ uncraftable: false, pins: { head: 2 } })) === "2/2", "option off: a pinned piece with no recipe is used, the other parts stay craftable");
+  ok(sets(Q({ uncraftable: false, pins: { head: 2, legs: 1 } })) === "2/1", "option off: two pins");
+  ok(SSSearch.candidates(T, Q({ uncraftable: false }), "head").join() === "1" && SSSearch.candidates(T, Q({}), "head").join() === "1,2,3", "candidates() honours the option");
+  for (const q of [Q({ uncraftable: false }), Q({ uncraftable: false, pins: { head: 3 } })]) {
+    const stats = {}, shown = new Set();
+    for (const r of SSGuard.checked(SSSearch.search(T, q, { limit: 1e9, memberBudget: 1e9 }, stats), q, T, stats)) if (r)
+      for (const s of SLOTS) for (const id of r.alts[s]) { shown.add(`${s}${id}`); ok(!T.armor[s][id].u || q.pins[s] === id, `search() offered ${s} ${id}, which has no recipe`); }
+    ok(stats.dropped === 0 && shown.has("legs2") && shown.has(q.pins.head ? "head3" : "head1"), "search() with the option off: the guard dropped nothing");
+  }
+  const bad = { weapon: { slots: 0, decos: [] }, pieces: { head: { id: 2, decos: [] }, chest: { id: 1, decos: [] }, arms: { id: 1, decos: [] }, waist: { id: 1, decos: [] }, legs: { id: 2, decos: [] } } };
+  ok(!SSEngine.verify(bad, Q({ uncraftable: false }), T).ok && SSEngine.verify(bad, Q({}), T).ok, "the checker fails a set with an unpinned piece with no recipe, the option off");
+}
+
 // ---- part 2 -----------------------------------------------------------
 const tree = name => Number(Object.keys(DATA.skills.trees).find(t => DATA.skills.trees[t] === name));
 const skill = name => {
@@ -220,18 +258,22 @@ const REQUESTS = [
   { names: ["Attack Up (Small)"], cls: 1, village: 0, guild: 3 },
   { names: ["Attack Up (Small)"], cls: 1, village: 4, guild: 0 },
   { names: ["Health +50", "Attack Up (Large)", "Defense +40", "Evade +2", "Sharpness +1"], cls: 1, weaponSlots: 3 },
+  { names: ["Attack Up (Small)"], cls: 1, uncraftable: false },
 ];
 for (const req of ONLY === "1" ? [] : REQUESTS) {
   let want;
   try { want = req.names.map(skill); } catch (e) { ok(false, `${e.message} (the request list uses the ladders' own names)`); continue; }
   const q = { want, cls: req.cls, gender: req.gender || 1, weaponSlots: req.weaponSlots || 0, village: req.village == null ? 9 : req.village, guild: req.guild == null ? 11 : req.guild,
     noNegative: !!req.noNegative, pins: {}, exclude: [], owned: null };
+  if (req.uncraftable !== undefined) q.uncraftable = req.uncraftable;
   const stats = {};
   const t0 = Date.now();
   let n = 0;
   for (const r of SSGuard.checked(SSSearch.search(DATA, q, { limit: 300 }, stats), q, DATA, stats)) {
     if (!r) continue;
     n++;
+    if (q.uncraftable === false)
+      ok(SLOTS.every(s => r.alts[s].every(id => id == null || !DATA.armor[s][id].u)), `${req.names}: a shown piece has no recipe and the option is off`);
     for (const [t, thr] of want) ok(r.check.treePoints[t] >= thr, `${req.names}: a shown set is short on ${DATA.skills.trees[t]}`);
   }
   ok(stats.dropped === 0, `${req.names}: the guard dropped ${stats.dropped}`);

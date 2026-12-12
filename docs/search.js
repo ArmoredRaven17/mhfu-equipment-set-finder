@@ -38,12 +38,16 @@
     if (pin != null) return table[pin] && fits(table[pin]) ? [Number(pin)] : [];
     const excluded = new Set(query.exclude || []);
     const owned = query.owned ? new Set(query.owned.armor[slot] || []) : null;
+    // query.uncraftable === false leaves out the pieces with no smithy recipe
+    // (u: 1 in the data); a pinned piece is returned above, whatever it is.
+    const craftableOnly = query.uncraftable === false;
     const out = [];
     for (const key of Object.keys(table)) {
       const id = Number(key), a = table[key];
       if (!fits(a)) continue;
       if (excluded.has(`${slot}-${id}`)) continue;
       if (!unlocked(a.a, query)) continue;
+      if (craftableOnly && a.u) continue;
       if (owned && !owned.has(id)) continue;
       out.push(id);
     }

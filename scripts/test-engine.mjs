@@ -79,6 +79,16 @@ const Q = o => Object.assign({ want: [], cls: 1, gender: 2, weaponSlots: 0, vill
   const u = { weapon: { slots: 0, decos: [] }, pieces: { head: P(2), chest: null, arms: null, waist: null, legs: null } };
   ok(SSEngine.verify(u, Q({ cls: 2 }), T).ok && !SSEngine.verify(u, Q({ cls: 2, guild: 8 }), T).ok, "rank limit on a G piece");
 }
+{ // armor with no smithy recipe (u: 1): failed only when the query turns it off, and not when pinned
+  const TU = Object.assign({}, T, { armor: Object.assign({}, T.armor, { head: { 1: Object.assign({}, T.armor.head[1], { u: 1 }) } }) });
+  const b = { weapon: { slots: 0, decos: [] }, pieces: { head: P(1), chest: P(1), arms: null, waist: null, legs: null } };
+  ok(SSEngine.verify(b, Q({}), TU).ok && SSEngine.verify(b, Q({ uncraftable: true }), TU).ok, "uncraftable armor passes when the option is on or missing");
+  const off = SSEngine.verify(b, Q({ uncraftable: false }), TU);
+  ok(!off.ok && off.fails.length === 1 && off.fails[0].startsWith("H:"), "uncraftable armor fails with the option off, and only that piece");
+  ok(SSEngine.verify(b, Q({ uncraftable: false, pins: { head: 1 } }), TU).ok, "a pinned uncraftable piece passes with the option off");
+  ok(!SSEngine.verify(b, Q({ uncraftable: false, pins: { chest: 1 } }), TU).ok, "a pin on another part does not exempt it");
+  ok(SSEngine.verify(b, Q({ uncraftable: false }), T).ok, "craftable armor passes with the option off");
+}
 
 { // the ladder's steps and the first total that gives each skill
   const one = pts => SSEngine.compute({ weapon: { slots: 0, decos: [] }, pieces: { head: { id: 1, decos: [] }, chest: null, arms: null, waist: null, legs: null } },
@@ -114,6 +124,9 @@ const Q = o => Object.assign({ want: [], cls: 1, gender: 2, weaponSlots: 0, vill
   for (const s of SSEngine.SLOTS) n += Object.keys(DATA.armor[s]).length;
   ok(n === 2052, `2052 armor pieces (${n})`);
   ok(Object.keys(DATA.decos).length === 168, "168 decorations");
+  let nu = 0;
+  for (const s of SSEngine.SLOTS) for (const a of Object.values(DATA.armor[s])) if (a.u !== undefined) { ok(a.u === 1, `${a.n}: u is 1 or absent`); nu++; }
+  ok(nu > 0, `some armor is marked as having no smithy recipe (${nu})`);
   ok(Object.keys(DATA.skills.steps).length === 98 && Object.keys(DATA.skills.names).length === 217, "98 ladder rows, 217 activated skills");
   ok(DATA.skills.MAX_ACTIVE === 6 && DATA.skills.STEP_AT.join() === "-20,-15,-10,10,15,20", "the game's steps and limit");
   const byName = (slot, name, cls) => Number(Object.keys(DATA.armor[slot]).find(id => DATA.armor[slot][id].n === name && (cls == null || DATA.armor[slot][id].c === cls)));

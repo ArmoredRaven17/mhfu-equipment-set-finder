@@ -5,6 +5,7 @@ decorations: 168, all cross-checked
 trees: 99; ladders (the game's table 0x089B7C80): 98; activated skills: 217
 rank from the LookUp's set: 2036; from rarity alone: 5; no rank: 11
 small monsters: 23; gathering areas no listed quest is set in: Forest and Hills, Snowy Mountains Peak, Tower 2, Tower 3
+no smithy recipe (u: 1, the Uncraftable armor option): 27
 made-when (village / guild): every material sourced 1686; a material fell back to the set's rank 339; set rank only 16; nothing known 11
 
 -- armor materials with no source in the LookUp's quest, monster or gathering data (39); the set's rank is used --

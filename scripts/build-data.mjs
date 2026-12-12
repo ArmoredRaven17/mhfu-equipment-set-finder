@@ -192,10 +192,15 @@ for (const slot of Object.keys(armor)) for (const a of Object.values(armor[slot]
 // that unlocks the piece at that village level; c = not at any guild level.
 // With both tracks finished (village 9, guild 11) every piece is searched.
 const ranks = buildRanks(LOOKUP);
+let nUncraftable = 0;
 const rankNotes = { derived: 0, fellBack: 0, setOnly: 0, none: 0, unknown: new Map(), differ: [] };
 for (const slot of Object.keys(armor)) for (const a of Object.values(armor[slot])) {
   const mats = pieceMats.get(a);
   let reg;
+  // u: 1 — no smithy recipe is known for the piece (the LookUp lists no
+  // materials for it, or does not have it). The page's "Uncraftable armor"
+  // option leaves these out of a search.
+  if (!(mats && mats[0].length)) { a.u = 1; nUncraftable++; }
   if (mats && mats[0].length) {
     const rs = mats.map(m => ranks.ofMaterials(m, a.k));
     if (rs.some(r => !same(r.a, rs[0].a))) rankNotes.differ.push(a.n);
@@ -270,6 +275,7 @@ report.unshift(
   `trees: ${Object.keys(skills.trees).length}; ladders (the game's table ${ladder.source.table}): ${Object.keys(skills.active).length}; activated skills: ${Object.keys(ladder.names).length}`,
   `rank from the LookUp's set: ${nPieces - noRank.length}; from rarity alone: ${guessed}; no rank: ${noRank.length - guessed}`,
   `small monsters: ${ranks.smalls.length}; gathering areas no listed quest is set in: ${ranks.quiet.join(", ")}`,
+  `no smithy recipe (u: 1, the Uncraftable armor option): ${nUncraftable}`,
   `made-when (village / guild): every material sourced ${rankNotes.derived}; a material fell back to the set's rank ${rankNotes.fellBack}; set rank only ${rankNotes.setOnly}; nothing known ${rankNotes.none}`,
   "",
   `-- armor materials with no source in the LookUp's quest, monster or gathering data (${rankNotes.unknown.size}); the set's rank is used --`,
@@ -301,5 +307,5 @@ emit("armor.js", "SS_ARMOR", armor);
 emit("decos.js", "SS_DECOS", decos);
 emit("materials.js", "SS_MATERIALS", materials);
 writeFileSync(join(OUT, "build-report.txt"), report.join("\n") + "\n");
-console.log(report.slice(0, 6).join("\n"));
+console.log(report.slice(0, 7).join("\n"));
 console.log(`written to ${OUT}`);

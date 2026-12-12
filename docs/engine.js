@@ -107,6 +107,7 @@
   //   gender: 1 Male | 2 Female, weaponSlots: 0-3,
   //   village: 0 none | 1-6 Elder | 7-9 Nekoht, guild: 0 none | 1-5 Low | 6-8 High | 9-11 G1-G3,
   //   noNegative: bool, pins: { slot: id }, exclude: ["slot-id", ...],
+  //   uncraftable: false leaves out armor with no smithy recipe (u: 1); anything else allows it,
   //   owned: null | { armor: { slot: [ids] }, decos: { itemId: count } },
   // }
   // Returns the list of ways the build fails the query; empty means it passes.
@@ -143,6 +144,7 @@
       if (pinned) continue;
       if (excluded.has(`${slot}-${p.id}`)) fails.push(`${a.n}: excluded.`);
       if (!unlocked(a.a)) fails.push(`${a.n}: above the rank limit.`);
+      if (query.uncraftable === false && a.u === 1) fails.push(`${a.n}: cannot be made at the smithy.`);
       if (query.owned && !(query.owned.armor[slot] || []).includes(p.id)) fails.push(`${a.n}: not owned.`);
     }
     for (const id of Object.keys(used))
